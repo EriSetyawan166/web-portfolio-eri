@@ -1,3 +1,4 @@
+import type { PatternName } from './patterns';
 import patunganajaImage from './assets/patunganaja.jpeg';
 import rayspeedImage from './assets/rayspeed.jpeg';
 import infomediaLogo from './assets/logos/infomedia.png';
@@ -44,30 +45,30 @@ export const places: { name: string; logo?: string }[] = [
   { name: 'Universitas Budi Luhur', logo: budiluhurLogo },
 ];
 
-export const services = [
+export const services: { short: string; title: string; tag: string; side: string; pattern: PatternName; points: { h: string; p: string }[] }[] = [
   {
-    short: 'Voice', title: 'Voice AI', tag: 'Real-time', side: 'Speech',
+    short: 'Voice', title: 'Voice AI', tag: 'Real-time', side: 'Speech', pattern: 'voice',
     points: [
       { h: 'Voicebots', p: 'Real-time voice agents built on LiveKit, Deepgram, Google TTS and Gemini.' },
       { h: 'Demo platform', p: 'Rebuilt AIHub Reborn in React and NestJS so clients can try the voicebots end to end.' },
     ],
   },
   {
-    short: 'Agents', title: 'AI agents & retrieval', tag: 'Google ADK', side: 'RAG',
+    short: 'Agents', title: 'AI agents & retrieval', tag: 'Google ADK', side: 'RAG', pattern: 'agents',
     points: [
       { h: 'Retrieval', p: 'Agentic retrieval with Google ADK, using RAGFlow and Pinecone as the vector store.' },
       { h: 'Orchestration', p: 'Modular NestJS backend for AI AgentSpace, where several agents work together.' },
     ],
   },
   {
-    short: 'Backend', title: 'Backend & deployment', tag: 'NestJS', side: 'GKE',
+    short: 'Backend', title: 'Backend & deployment', tag: 'NestJS', side: 'GKE', pattern: 'backend',
     points: [
       { h: 'Services', p: 'Modular NestJS services with clear boundaries, so features can grow without rewrites.' },
       { h: 'Delivery', p: 'Deployments to GKE through Jenkins and Docker, kept above 99% uptime in production.' },
     ],
   },
   {
-    short: 'Frontend', title: 'Frontend', tag: 'React · Remix', side: 'React · Remix',
+    short: 'Frontend', title: 'Frontend', tag: 'React · Remix', side: 'React · Remix', pattern: 'frontend',
     points: [
       { h: 'Interfaces', p: 'Responsive interfaces in React, Next.js and Remix, built together with design teams.' },
       { h: 'Shopify', p: 'A Remix-based Shopify app that calculates shipping rates automatically for merchants.' },

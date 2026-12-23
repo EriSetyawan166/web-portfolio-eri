@@ -71,7 +71,6 @@ export function initMotion() {
   const root = document.documentElement.style;
   root.setProperty('--spring-02-04', spring(0.4, 0.2));
   root.setProperty('--spring-02-06', spring(0.6, 0.2));
-  root.setProperty('--spring-02-10', spring(1, 0.2));
   root.setProperty('--spring-0-13', spring(1.3, 0));
   root.setProperty('--spring-0-15', spring(1.5, 0));
 
@@ -98,14 +97,20 @@ export function initMotion() {
 
   // Heading bar reveal: one bar per line, .6s, .09s stagger, at 30% visible, once
   const heads = $$('[data-reveal]');
-  const headColor = (el: HTMLElement) => (el.closest('.dark, .pcard, .ticker') ? bg : ink);
+  const headColor = (el: HTMLElement) => (el.closest('.dark, .ticker') ? bg : ink);
   const layoutHeads = () => heads.forEach((h) => setBars(h, lineRects(h), headColor(h), '.6s'));
 
   function relayout() { fit(); setMarquees(); if (!reduce) layoutHeads(); }
   relayout();
   document.fonts?.ready.then(relayout);
-  let raf = 0;
-  on('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(relayout); });
+  let raf = 0, width = innerWidth;
+  const touch = matchMedia('(pointer: coarse)');
+  on('resize', () => {
+    // On phones the address bar sliding away also fires resize; only a new width needs a relayout
+    if (touch.matches && innerWidth === width) return;
+    width = innerWidth;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(relayout);
+  });
 
   if (!reduce) {
     heads.forEach((h) => h.classList.add('rv'));
@@ -119,13 +124,14 @@ export function initMotion() {
     observe(once('in', { rootMargin: '0px 0px -30% 0px' }), imgs);
 
     // Services: label bar settles from scale 2 / y -7; right column rises 533px
-    const bar = $('.svc-left .bar'), right = $('.svc-right'), svc = $('#services');
-    if (bar && right && svc) {
+    const left = $('.svc-left'), bar = $('.svc-left .bar'), right = $('.svc-right'), svc = $('#services');
+    if (left && bar && right && svc) {
       bar.style.transform = 'translateY(-7px) scale(2)';
       right.style.transform = 'translateY(533px)';
-      const o1 = new IntersectionObserver((es) => { if (es[0].isIntersecting) { bar.style.transition = 'transform 1.3s var(--spring-0-13) .3s'; bar.style.transform = 'none'; o1.disconnect(); } }, { threshold: 0.5 });
+      const o1 = new IntersectionObserver((es) => { if (es[0].isIntersecting) { bar.style.transition = 'transform 1.3s var(--spring-0-13) .3s'; bar.style.transform = 'none'; o1.disconnect(); } }, { rootMargin: '0px 0px -10% 0px' });
       const o2 = new IntersectionObserver((es) => { if (es[0].isIntersecting) { right.style.transition = 'transform 1.5s var(--spring-0-15)'; right.style.transform = 'none'; o2.disconnect(); } }, { threshold: 0 });
-      o1.observe(bar); o2.observe(svc);
+      o1.observe(left); // not the bar itself: it starts scaled up and partly clipped
+      o2.observe(svc);
       cleanups.push(() => { o1.disconnect(); o2.disconnect(); bar.style.cssText = ''; right.style.cssText = ''; });
     }
   }

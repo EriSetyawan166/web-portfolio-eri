@@ -1,4 +1,5 @@
 import { iconUrl, profile, skills } from '../data';
+import CellField from './CellField';
 
 const Hero = () => {
   const run = skills.map((s) => (
@@ -37,15 +38,7 @@ const Hero = () => {
         <div className="detail">
           <div className="tag"><span className="caps small">Bogor / Indonesia</span></div>
           <div className="art">
-            <div className="wire">
-              <svg viewBox="-100 -100 200 200" fill="none" stroke="#ecebe6" strokeWidth="1">
-                <polygon points="0,-90 80,0 0,90 -80,0" />
-                <polygon points="0,-60 52,0 0,60 -52,0" strokeDasharray="3 3" />
-                <polygon points="0,-30 26,0 0,30 -26,0" />
-                <line x1="0" y1="-90" x2="0" y2="90" /><line x1="-80" y1="0" x2="80" y2="0" />
-                <line x1="0" y1="-90" x2="-26" y2="0" /><line x1="0" y1="90" x2="26" y2="0" />
-              </svg>
-            </div>
+            <CellField pattern="conversation" />
           </div>
           <div className="status">
             <h3>Right now</h3>

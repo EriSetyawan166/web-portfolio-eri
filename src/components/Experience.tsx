@@ -1,80 +1,92 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { duration, experience, profile } from '../data';
 
-// Sticky card that steps through roles as the section scrolls past
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Months counted from year 0, so dates can be placed on one linear axis
+const toMonth = (ym: string) => { const [y, m] = ym.split('-').map(Number); return y * 12 + m - 1; };
+const today = new Date();
+const thisMonth = today.getFullYear() * 12 + today.getMonth();
+
+// `to` is exclusive: a role that ends in August runs up to the start of September
+const roles = experience.map((e) => ({ ...e, id: `role-${e.start}`, from: toMonth(e.start), to: (e.end ? toMonth(e.end) : thisMonth) + 1 }));
+const axisEnd = thisMonth + 1;
+const axisStart = Math.min(...roles.map((r) => r.from));
+const total = axisEnd - axisStart;
+const place = (month: number) => (axisEnd - month) / total; // 0 = today, 1 = first role
+const years = Array.from({ length: Math.floor((axisEnd - 1) / 12) - Math.floor(axisStart / 12) }, (_, i) => Math.floor((axisEnd - 1) / 12) - i);
+
+// Roles in normal page flow next to a to-scale timeline; scrolling moves the date back through it
 const Experience = () => {
-  const track = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(0);
-  const [progress, setProgress] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const [month, setMonth] = useState(thisMonth);
 
   useEffect(() => {
-    const onScroll = () => {
-      const el = track.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect(), total = r.height - innerHeight;
-      const p = Math.min(0.999, Math.max(0, -r.top / total));
-      setProgress(p);
-      setStep(Math.floor(p * experience.length));
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!list.current || !ruler.current) return;
+      const items = [...list.current.children];
+      // Reading line: a little below where a role lands when it is picked from the timeline
+      const line = parseFloat(getComputedStyle(items[0]).scrollMarginTop) + innerHeight * 0.2;
+      const rects = items.map((el) => el.getBoundingClientRect());
+      const i = Math.max(0, rects.filter((r) => r.top <= line).length - 1);
+      const progress = Math.min(1, Math.max(0, (line - rects[i].top) / rects[i].height));
+      const at = roles[i].to - progress * (roles[i].to - roles[i].from);
+      ruler.current.style.setProperty('--at', String(place(at)));
+      setActive(i);
+      setMonth(Math.max(roles[i].from, Math.ceil(at) - 1));
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const schedule = () => { frame ||= requestAnimationFrame(update); };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
   }, []);
 
-  // jump the page so the chosen role becomes the active step
-  const goTo = (i: number) => {
-    const el = track.current;
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + scrollY, total = el.offsetHeight - innerHeight;
-    scrollTo({ top: top + total * ((i + 0.5) / experience.length), behavior: 'smooth' });
-  };
-
   return (
-    <section className="panel" id="experience">
+    <section className="stack" id="experience">
       <div className="panel head-row">
-        <div><h2 data-reveal>Experience</h2><p className="small">Five roles since 2022, newest first. Scroll through, or pick one below the card.</p></div>
-      </div>
-      <div className="process" ref={track} style={{ ['--steps' as string]: experience.length }}>
-        <div className="sticky">
-          <div className={`pcard${step === 0 ? ' is-accent' : ''}`}>
-            <div className="pstage">
-              {experience.map((e, i) => (
-                <article key={e.period} className={`pstep${i === step ? ' active' : ''}`} aria-hidden={i !== step}>
-                  <span className="pindex" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  <div className="left">
-                    <div className="plogo"><img src={e.logo} alt={e.company} /></div>
-                    <div className="pmeta caps small">
-                      <div><span>Period</span><b>{e.period}</b></div>
-                      <div><span>Length</span><b>{duration(e.start, e.end)}</b></div>
-                      <div><span>Where</span><b>{e.company} · {e.place}</b></div>
-                    </div>
-                  </div>
-                  <div className="right">
-                    <div className="eyebrow caps">{e.tags.map((t) => <span key={t}><i>◉</i> {t}</span>)}</div>
-                    <h2>{e.role}</h2>
-                    <p>{e.text}</p>
-                    <div className="phigh">
-                      {e.highlights.map((h) => <div key={h.v}><b>{h.k}</b><span>{h.v}</span></div>)}
-                    </div>
-                    <div className="chips">{e.chips.map((c) => <span key={c}>{c}</span>)}</div>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="ptimeline" role="tablist" aria-label="Roles">
-              <span className="pbar" style={{ transform: `scaleX(${progress})` }} />
-              {experience.map((e, i) => (
-                <button key={e.period} role="tab" aria-selected={i === step} className={i === step ? 'on' : ''} onClick={() => goTo(i)}>
-                  <span className="caps small">{String(i + 1).padStart(2, '0')}</span>
-                  <b className="caps small">{e.short}</b>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="process-more">
+        <div><h2 data-reveal>Experience</h2><p className="small">Five roles since 2022, newest first.</p></div>
         <a className="btn dark caps" href={profile.cv} target="_blank" rel="noopener noreferrer">Full CV <span className="arrow">↗</span></a>
+      </div>
+      <div className="xp">
+        <div className="xp-time">
+          <div className="xp-date" aria-hidden="true"><span>{MONTHS[month % 12]}</span> <span>{Math.floor(month / 12)}</span></div>
+          <nav className="xp-ruler" ref={ruler} aria-label="Roles by date" style={{ '--months': total } as CSSProperties}>
+            {years.map((y) => <span key={y} className="xp-year small" aria-hidden="true" style={{ '--from': place(y * 12) } as CSSProperties}>{y}</span>)}
+            <div className="xp-track">
+              {roles.map((r, i) => (
+                <a key={r.id} href={`#${r.id}`} className="caps" aria-current={i === active ? 'true' : undefined} aria-label={`${r.role}, ${r.company}, ${r.period}`}
+                  style={{ '--from': place(r.to), '--len': (r.to - r.from) / total } as CSSProperties}>
+                  <span>{r.short}</span>
+                </a>
+              ))}
+              <i className="xp-now" aria-hidden="true" />
+            </div>
+          </nav>
+        </div>
+        <div className="xp-list" ref={list}>
+          {roles.map((r) => (
+            <article key={r.id} id={r.id} className="xp-role">
+              <div className="xp-meta caps small"><span>{r.period}</span><span>{duration(r.start, r.end)}</span></div>
+              <h3 data-reveal>{r.role}</h3>
+              <div className="xp-org"><img src={r.logo} alt="" /><span>{r.company}, {r.place}</span></div>
+              <p>{r.text}</p>
+              <dl>
+                {r.highlights.map((h) => <div key={h.v}><dt>{h.k}</dt><dd>{h.v}</dd></div>)}
+              </dl>
+              <p className="xp-tools small">{r.chips.join(', ')}</p>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { services } from '../data';
+import CellField from './CellField';
 
 const Services = () => {
   const [active, setActive] = useState(0);
@@ -24,11 +25,7 @@ const Services = () => {
       </div>
       <div className="svc-right">
         <div className="icon">
-          <div className="wire">
-            <svg viewBox="-100 -100 200 200" fill="none" stroke="#ecebe6" strokeWidth=".8">
-              <circle r="90" /><ellipse rx="90" ry="30" /><ellipse rx="90" ry="62" /><ellipse rx="30" ry="90" /><ellipse rx="62" ry="90" /><line x1="0" y1="-90" x2="0" y2="90" />
-            </svg>
-          </div>
+          <CellField pattern={services[active].pattern} />
         </div>
         <div className="svc-detail">
           {services.map((s, i) => (
